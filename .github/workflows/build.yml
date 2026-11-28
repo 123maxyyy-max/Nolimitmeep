@@ -24,7 +24,7 @@ jobs:
           cache: gradle
 
       - name: Build Fabric mod
-        run: ./gradlew --no-daemon build
+        run: bash ./gradlew --no-daemon build
         working-directory: ./nolimitmeeps-aura-auto-build
 
       - name: Upload mod JAR
