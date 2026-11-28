@@ -1,0 +1,64 @@
+plugins {
+    // This plugin id resolved fine on your machine ("Fabric Loom: 1.19.6").
+    id 'fabric-loom' version "${loom_version}"
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+def jarName = project.archives_base_name
+
+repositories {
+    maven {
+        name = 'Fabric'
+        url = 'https://maven.fabricmc.net/'
+    }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+
+    // NO `mappings` line, on purpose — do not add one back.
+    // Mojang's 26.2 version JSON publishes only "client" and "server" downloads; there is
+    // no `client_mappings` entry for 26.x, so loom.officialMojangMappings() fails with
+    //   "Failed to find official mojang mappings for 26.2"
+    // Yarn's newest build is 1.21.11+build.6, so there is no Yarn mapping for 26.x either.
+    // MC 26.x ships deobfuscated, so the game's own names (Minecraft, ResourceLocation,
+    // MobCategory, GuiGraphics, AABB ...) resolve directly. Fabric's own
+    // fabric-example-mod for 26.3 is configured the same way: no mappings, plain
+    // `implementation`, nothing to remap.
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+}
+
+// No `toolchain` block, so Gradle cannot fail with "No matching toolchains found".
+// The JVM running Gradle must itself be JDK 25.
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = "UTF-8"
+    it.options.release = 25
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
+}
+
+jar {
+    from("LICENSE") {
+        rename { "${it}_${jarName}" }
+    }
+}
